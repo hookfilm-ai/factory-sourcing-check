@@ -4,12 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>공장 소싱 체크</title>
-<meta name="description" content="국내 제조공장을 수집하고 제품, 이력, 건전성, 신뢰성을 팩트 기반으로 확인하는 소싱 도구">
+<meta name="description" content="국내 제조공장을 제품별로 찾고, 컨택 자료와 판매 현황, 시장 크로스체크를 팩트 기반으로 정리하는 소싱 도구">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <style>
 :root{
-  --bg:#f2f4f6; --card:#fff; --text:#191f28; --sub:#6b7684; --line:#e5e8eb;
-  --blue:#3182f6; --blue-dark:#1b64da; --blue-soft:#e8f3ff;
+  --bg:#f2f4f6; --card:#fff; --text:#191f28; --sub:#6b7684; --faint:#8b95a1;
+  --line:#e5e8eb; --blue:#3182f6; --blue-dark:#1b64da; --blue-soft:#e8f3ff;
   --green:#00a86b; --green-soft:#e6f7f0; --amber:#b7791f; --amber-soft:#fff4d6;
   --red:#e5484d; --red-soft:#ffecec; --gray-soft:#f2f4f6; --radius:20px;
   --shadow:0 2px 12px rgba(25,31,40,.06);
@@ -19,30 +20,44 @@ html{scroll-behavior:smooth}
 body{margin:0;background:var(--bg);color:var(--text);
   font-family:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
   line-height:1.55;-webkit-font-smoothing:antialiased}
-a{color:var(--blue);word-break:break-all}
+a{color:var(--blue);word-break:break-all;text-decoration:none}
+a:hover{text-decoration:underline}
 button,input,select,textarea{font:inherit}
-.wrap{max-width:1080px;margin:0 auto;padding:28px 18px 90px}
-header{padding:22px 4px 8px}
+.wrap{max-width:860px;margin:0 auto;padding:28px 18px 90px}
+header{padding:20px 4px 4px}
 .eyebrow{color:var(--blue);font-weight:700;font-size:14px;margin:0 0 8px}
-h1{font-size:clamp(30px,5vw,44px);line-height:1.18;margin:0 0 12px;letter-spacing:-.02em}
-.lead{color:var(--sub);font-size:17px;margin:0;max-width:760px}
+h1{font-size:clamp(30px,5vw,42px);line-height:1.18;margin:0 0 10px;letter-spacing:-.02em}
+.lead{color:var(--sub);font-size:16px;margin:0}
 .card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:24px;margin-top:18px}
-.card h2{font-size:21px;margin:0 0 6px;letter-spacing:-.01em}
-.card h3{font-size:17px;margin:22px 0 10px}
+.card h2{font-size:20px;margin:0 0 6px;letter-spacing:-.01em}
 .hint{color:var(--sub);font-size:14px;margin:0 0 16px}
+.search-row{display:flex;gap:10px}
+.search-row input{flex:1;font-size:17px;padding:16px 18px;border-radius:16px}
+.search-row .btn{padding:16px 26px;font-size:16px;border-radius:16px;white-space:nowrap}
+.examples{margin-top:16px}
+.examples .label{color:var(--faint);font-size:13px;font-weight:600;margin:0 0 8px}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{border:0;background:var(--gray-soft);color:var(--text);border-radius:999px;
+  padding:9px 15px;cursor:pointer;font-weight:600;font-size:14px}
+.chip:hover{background:var(--blue-soft);color:var(--blue-dark)}
+.segment{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
+.segment button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:9px 17px;cursor:pointer;font-weight:650}
+.segment button[aria-pressed="true"]{background:var(--blue);border-color:var(--blue);color:#fff}
+.current-query{margin-top:16px;background:var(--blue-soft);border-radius:14px;padding:14px 16px;font-size:15px}
+.current-query b{color:var(--blue-dark)}
+.check-links{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.check-links a{background:#fff;border-radius:999px;padding:8px 14px;font-weight:650;font-size:14px}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
-.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
 .field{display:flex;flex-direction:column;gap:7px}
 .field.full{grid-column:1/-1}
 label{font-size:14px;font-weight:650}
-label .opt{color:var(--sub);font-weight:500}
+label .opt{color:var(--faint);font-weight:500}
 input,select,textarea{width:100%;border:1px solid var(--line);border-radius:13px;background:#fff;
   padding:12px 14px;color:var(--text);outline:none}
-textarea{min-height:82px;resize:vertical}
+textarea{min-height:74px;resize:vertical}
 input:focus,select:focus,textarea:focus{border-color:var(--blue);box-shadow:0 0 0 3px var(--blue-soft)}
-.segment{display:flex;gap:8px;flex-wrap:wrap}
-.segment button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:10px 18px;cursor:pointer;font-weight:650}
-.segment button[aria-pressed="true"]{background:var(--blue);border-color:var(--blue);color:#fff}
+fieldset{border:1px solid var(--line);border-radius:16px;padding:18px;margin:20px 0 0}
+legend{font-weight:700;padding:0 8px}
 .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
 .btn{border:0;border-radius:14px;padding:13px 20px;cursor:pointer;font-weight:700;background:var(--blue);color:#fff}
 .btn:hover{background:var(--blue-dark)}
@@ -50,545 +65,532 @@ input:focus,select:focus,textarea:focus{border-color:var(--blue);box-shadow:0 0 
 .btn.secondary:hover{background:#e5e8eb}
 .btn.danger{background:var(--red-soft);color:var(--red)}
 .btn.small{padding:8px 13px;border-radius:11px;font-size:14px}
-.btn:disabled{opacity:.5;cursor:not-allowed}
-.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:18px}
-.stat{background:var(--card);border-radius:18px;box-shadow:var(--shadow);padding:18px}
-.stat b{display:block;font-size:28px;line-height:1.1}
-.stat span{color:var(--sub);font-size:13px}
-.tabs{display:flex;gap:8px;margin-top:26px;flex-wrap:wrap}
+.tabs{display:flex;gap:8px;margin-top:28px;flex-wrap:wrap;align-items:center}
 .tabs button{border:0;background:transparent;border-radius:999px;padding:10px 17px;cursor:pointer;font-weight:700;color:var(--sub)}
 .tabs button[aria-selected="true"]{background:var(--text);color:#fff}
-.toolbar{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
-.toolbar input{flex:1;min-width:210px}
-.toolbar select{width:auto;min-width:150px}
-.empty{background:var(--card);border:1px dashed #c9d1d9;border-radius:var(--radius);padding:42px 24px;text-align:center;color:var(--sub);margin-top:18px}
-.empty b{color:var(--text);display:block;font-size:18px;margin-bottom:6px}
+.tabs .spacer{flex:1}
+.empty{background:var(--card);border:1px dashed #c9d1d9;border-radius:var(--radius);
+  padding:44px 24px;text-align:center;color:var(--sub);margin-top:18px}
+.empty b{color:var(--text);display:block;font-size:17px;margin-bottom:6px}
 .factory{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:24px;margin-top:16px}
-.factory-head{display:flex;justify-content:space-between;gap:16px;align-items:flex-start}
-.factory h3{font-size:22px;margin:0 0 4px}
-.meta{color:var(--sub);font-size:14px}
-.badges{display:flex;gap:7px;flex-wrap:wrap;margin:12px 0}
-.badge{display:inline-flex;align-items:center;border-radius:999px;padding:4px 10px;font-size:12.5px;font-weight:700;background:var(--gray-soft);color:var(--sub)}
-.badge.field{background:var(--blue-soft);color:var(--blue-dark)}
-.badge.ok{background:var(--green-soft);color:var(--green)}
-.badge.claim{background:var(--amber-soft);color:var(--amber)}
-.badge.unknown{background:var(--gray-soft);color:var(--sub)}
-.badge.risk{background:var(--red-soft);color:var(--red)}
-.dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 22px;margin:16px 0}
-.dl div{border-top:1px solid var(--line);padding-top:9px}
-.dl dt{color:var(--sub);font-size:13px;font-weight:650}
-.dl dd{margin:2px 0 0;white-space:pre-wrap;word-break:break-word}
-.item{border:1px solid var(--line);border-radius:15px;padding:14px 16px;margin-top:10px}
-.item-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
-.item p{margin:6px 0;white-space:pre-wrap;word-break:break-word}
-.item .src{font-size:13px;color:var(--sub)}
-details{border-top:1px solid var(--line);margin-top:18px;padding-top:14px}
-summary{cursor:pointer;font-weight:750}
-.notice{background:var(--amber-soft);border-radius:15px;padding:14px 16px;font-size:14px;margin-top:14px}
-.principle{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
-.principle div{background:var(--gray-soft);border-radius:15px;padding:15px}
-.principle b{display:block;margin-bottom:4px}
-.principle p{margin:0;color:var(--sub);font-size:14px}
-footer{color:var(--sub);font-size:13px;text-align:center;margin-top:34px}
-.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);background:var(--text);color:#fff;
-  padding:12px 18px;border-radius:999px;font-weight:650;opacity:0;pointer-events:none;transition:.25s;z-index:20;max-width:92vw;text-align:center}
-.toast.show{opacity:1;transform:translate(-50%,0)}
-@media(max-width:760px){
-  .wrap{padding:18px 13px 70px}.card,.factory{padding:19px}
-  .grid,.grid3,.dl,.principle{grid-template-columns:1fr}
-  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .factory-head{flex-direction:column}
-  .toolbar select{width:100%}
+.factory-head{display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap}
+.factory-head h3{font-size:20px;margin:0;letter-spacing:-.01em;flex:1;min-width:180px}
+.badge{display:inline-block;border-radius:999px;padding:4px 11px;font-size:13px;font-weight:700;background:var(--gray-soft);color:var(--sub)}
+.badge.blue{background:var(--blue-soft);color:var(--blue-dark)}
+.badge.green{background:var(--green-soft);color:var(--green)}
+.badge.amber{background:var(--amber-soft);color:var(--amber)}
+.badge.red{background:var(--red-soft);color:var(--red)}
+.section{margin-top:18px}
+.section>h4{font-size:14px;color:var(--faint);margin:0 0 8px;font-weight:700}
+.kv{display:grid;grid-template-columns:110px 1fr;gap:6px 14px;font-size:15px}
+.kv dt{color:var(--sub)}
+.kv dd{margin:0;word-break:break-word}
+.plain{font-size:15px;margin:0;white-space:pre-wrap;word-break:break-word}
+.muted{color:var(--sub)}
+.sales{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.sale{background:var(--gray-soft);border-radius:14px;padding:14px}
+.sale b{display:block;font-size:14px;margin-bottom:6px}
+.sale a{font-size:13px;display:inline-block;margin-top:6px}
+.judge{background:var(--blue-soft);border-radius:14px;padding:16px}
+.judge .one{font-size:16px;font-weight:700;margin:0}
+.judge .row{display:flex;gap:18px;flex-wrap:wrap;margin-top:10px;font-size:14px}
+.judge .row span{color:var(--sub)}
+.judge .row b{color:var(--text)}
+details{margin-top:12px}
+summary{cursor:pointer;font-weight:650;color:var(--sub);font-size:14px}
+details .plain{margin-top:10px;color:var(--sub);font-size:14px}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.fact{border-radius:14px;padding:14px;font-size:14px}
+.fact b{display:block;margin-bottom:6px}
+.fact.ok{background:var(--green-soft)} .fact.claim{background:var(--amber-soft)} .fact.unknown{background:var(--gray-soft)}
+.fact p{margin:0;white-space:pre-wrap;word-break:break-word}
+.card-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:20px;padding-top:18px;border-top:1px solid var(--line)}
+.toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(20px);
+  background:var(--text);color:#fff;border-radius:14px;padding:13px 20px;font-weight:650;
+  opacity:0;pointer-events:none;transition:.25s;max-width:92vw;text-align:center;z-index:10}
+.toast.show{opacity:1;transform:translateX(-50%)}
+footer{color:var(--faint);font-size:13px;margin-top:36px;text-align:center}
+@media(max-width:640px){
+  .grid,.sales,.facts{grid-template-columns:1fr}
+  .kv{grid-template-columns:92px 1fr}
+  .search-row{flex-direction:column}
+  .search-row .btn{width:100%}
+  .card,.factory{padding:20px}
 }
 </style>
 </head>
 <body>
-<main class="wrap">
+<div class="wrap">
   <header>
-    <p class="eyebrow">국내 제조공장 1차 수집</p>
+    <p class="eyebrow">국내 제조공장 소싱</p>
     <h1>공장 소싱 체크</h1>
-    <p class="lead">흔한 벤더 제품이 아니라, 계정의 결에 맞는 제품을 찾기 위해 국내 제조공장과 제품·이력·건전성·신뢰성을 한눈에 정리합니다.</p>
+    <p class="lead">제품을 검색하면 그 제품을 만드는 국내 공장을 카드로 정리해요. 확인된 사실과 업체 주장을 나눠 적고, 판매 현황까지 한눈에 봐요.</p>
   </header>
 
-  <section class="stats" aria-label="현황">
-    <div class="stat"><b id="statMain">0</b><span>메인 공장 카드</span></div>
-    <div class="stat"><b id="statArchive">0</b><span>보관함 카드</span></div>
-    <div class="stat"><b id="statConfirmed">0</b><span>확인됨 사실</span></div>
-    <div class="stat"><b id="statCross">0</b><span>시장 크로스체크</span></div>
+  <section class="card" aria-label="제품 검색">
+    <h2>어떤 제품을 찾으세요?</h2>
+    <p class="hint">새로 검색하면 기존 검색 결과는 보관함으로 옮겨지고, 화면에는 새 검색 결과만 나와요.</p>
+    <form class="search-row" id="searchForm">
+      <input id="queryInput" type="search" placeholder="제품명을 입력하세요. 예: 고체 탈취제" autocomplete="off" aria-label="제품명">
+      <button class="btn" type="submit">검색</button>
+    </form>
+    <div class="examples">
+      <p class="label">검색 예시</p>
+      <div class="chips" id="exampleChips"></div>
+    </div>
+    <div class="segment" id="categorySegment" role="group" aria-label="분야">
+      <button type="button" data-cat="살림" aria-pressed="true">살림</button>
+      <button type="button" data-cat="요리" aria-pressed="false">요리</button>
+      <button type="button" data-cat="뷰티" aria-pressed="false">뷰티</button>
+    </div>
+    <div class="field" style="margin-top:14px">
+      <label for="accountFit">계정의 결 <span class="opt">(선택)</span></label>
+      <input id="accountFit" placeholder="예: 성분을 공개하는 살림 계정, 오래 쓰는 주방 도구 계정">
+    </div>
+    <div id="currentQueryBox"></div>
   </section>
 
-  <section class="card" aria-labelledby="searchTitle">
-    <h2 id="searchTitle">1. 탐색 조건</h2>
-    <p class="hint">분야, 제품 키워드, 계정의 결을 정하고 공장 후보를 모읍니다. 새 탐색을 시작하면 기존 메인 카드는 보관함으로 옮겨지고 화면에는 새 탐색 결과만 남습니다.</p>
-    <div class="field">
-      <label>분야</label>
-      <div class="segment" id="fieldSegment" role="group" aria-label="분야 선택">
-        <button type="button" data-field="살림" aria-pressed="true">살림</button>
-        <button type="button" data-field="요리" aria-pressed="false">요리 · 조리도구</button>
-        <button type="button" data-field="뷰티" aria-pressed="false">뷰티</button>
-      </div>
-    </div>
-    <div class="grid" style="margin-top:14px">
-      <div class="field">
-        <label for="keyword">제품 키워드</label>
-        <input id="keyword" placeholder="제품 키워드 입력">
-      </div>
-      <div class="field">
-        <label for="accountTexture">계정의 결 <span class="opt">(선택)</span></label>
-        <input id="accountTexture" placeholder="계정이 중요하게 여기는 기준">
-      </div>
-    </div>
-    <div class="actions">
-      <button class="btn" id="saveSearchBtn" type="button">탐색 조건 저장</button>
-      <button class="btn secondary" id="newSearchBtn" type="button">새 탐색 시작 · 기존 결과 보관</button>
-    </div>
-    <p class="hint" id="currentSearch" style="margin:14px 0 0"></p>
-  </section>
+  <div class="tabs" role="tablist" aria-label="결과">
+    <button type="button" role="tab" id="tabMain" aria-selected="true">검색 결과 <span id="mainCount"></span></button>
+    <button type="button" role="tab" id="tabArchive" aria-selected="false">보관함 <span id="archiveCount"></span></button>
+    <span class="spacer"></span>
+    <button type="button" class="btn secondary small" id="exportBtn">엑셀로 저장</button>
+    <button type="button" class="btn small" id="toggleFormBtn">+ 공장 카드 추가</button>
+  </div>
+  <div id="archiveTools"></div>
+  <main id="results" aria-live="polite"></main>
 
-  <section class="card" aria-labelledby="factoryTitle">
-    <h2 id="factoryTitle">2. 공장 카드 추가</h2>
-    <p class="hint">확인한 내용만 적습니다. 모르는 항목은 비워 두거나 사실 기록에 “미확인”으로 남깁니다. 예시 데이터는 들어 있지 않습니다.</p>
+  <section class="card" id="formCard" hidden>
+    <h2 id="formTitle">공장 카드 추가</h2>
+    <p class="hint">조사한 내용만 적어주세요. 모르는 항목은 비워 두면 카드에 “확인 필요”로 나와요. 예시 데이터는 없습니다.</p>
     <form id="factoryForm">
+      <input type="hidden" id="f_id">
       <div class="grid">
-        <div class="field"><label for="fName">공장·업체명 *</label><input id="fName" required placeholder="상호 또는 공장명"></div>
-        <div class="field"><label for="fField">분야</label>
-          <select id="fField"><option>살림</option><option>요리</option><option>뷰티</option></select></div>
-        <div class="field"><label for="fBizNo">사업자등록번호 <span class="opt">(선택)</span></label><input id="fBizNo" inputmode="numeric" placeholder="확인한 경우만 입력"></div>
-        <div class="field"><label for="fCeo">대표자 <span class="opt">(선택)</span></label><input id="fCeo"></div>
-        <div class="field"><label for="fAddress">소재지 <span class="opt">(선택)</span></label><input id="fAddress" placeholder="공장 주소"></div>
-        <div class="field"><label for="fFounded">설립 연도 <span class="opt">(선택)</span></label><input id="fFounded" inputmode="numeric" placeholder="설립 연도 입력"></div>
-        <div class="field full"><label for="fProducts">생산 제품</label><textarea id="fProducts" placeholder="실제로 생산하는 제품을 적습니다. 유통만 하는 제품과 구분합니다."></textarea></div>
-        <div class="field"><label for="fCapacity">설비·생산 능력</label><textarea id="fCapacity" placeholder="설비, 월 생산량, 최소 주문 수량 등 확인한 내용"></textarea></div>
-        <div class="field"><label for="fCerts">인증·인허가</label><textarea id="fCerts" placeholder="인증명, 번호, 유효기간, 조회 결과"></textarea></div>
-        <div class="field"><label for="fHistory">거래·납품 이력</label><textarea id="fHistory" placeholder="거래처, 납품 이력, 자체 브랜드 등"></textarea></div>
-        <div class="field"><label for="fRisks">위험 신호</label><textarea id="fRisks" placeholder="주소 불일치, 인증 미확인, 체납·소송 등 확인이 필요한 신호"></textarea></div>
-        <div class="field"><label for="fStatus">진행 상태</label>
-          <select id="fStatus"><option>후보</option><option>확인 중</option><option>샘플 요청</option><option>제안 가능</option><option>보류</option><option>제외</option></select></div>
-        <div class="field"><label for="fSource">대표 출처 링크</label><input id="fSource" type="url" placeholder="https://"></div>
-        <div class="field full"><label for="fMemo">메모</label><textarea id="fMemo" placeholder="계정의 결과 맞는 이유, 다음에 확인할 것"></textarea></div>
+        <div class="field"><label for="f_name">공장·업체명 *</label><input id="f_name" required placeholder="예: ○○산업"></div>
+        <div class="field"><label for="f_category">분야</label>
+          <select id="f_category"><option>살림</option><option>요리</option><option>뷰티</option></select></div>
+        <div class="field"><label for="f_address">주소</label><input id="f_address" placeholder="공장 소재지"></div>
+        <div class="field"><label for="f_phone">전화번호</label><input id="f_phone" placeholder="대표 전화"></div>
+        <div class="field"><label for="f_email">이메일</label><input id="f_email" type="email" placeholder="컨택 이메일"></div>
+        <div class="field"><label for="f_website">홈페이지</label><input id="f_website" type="url" placeholder="https://"></div>
+        <div class="field"><label for="f_rep">대표자</label><input id="f_rep"></div>
+        <div class="field"><label for="f_biz">사업자등록번호</label><input id="f_biz"></div>
+        <div class="field"><label for="f_founded">설립 연도</label><input id="f_founded" inputmode="numeric" placeholder="예: 1998"></div>
+        <div class="field"><label for="f_status">진행 상태</label>
+          <select id="f_status"><option>수집</option><option>검토 중</option><option>컨택 예정</option><option>컨택 완료</option><option>제안 완료</option><option>보류</option></select></div>
+        <div class="field full"><label for="f_products">생산 제품</label><textarea id="f_products" placeholder="이 공장에서 만드는 제품"></textarea></div>
+        <div class="field full"><label for="f_ownProducts">제조사 이름으로 판매되는 제품</label>
+          <textarea id="f_ownProducts" placeholder="자체 브랜드·제조사명으로 직접 파는 제품과 판매 채널. OEM 납품만 하면 그 사실을 적어주세요"></textarea></div>
+        <div class="field full"><label for="f_certs">인증·인허가</label><textarea id="f_certs" placeholder="확인한 인증과 조회처. 대조 못 했으면 그렇게 적어주세요"></textarea></div>
+        <div class="field full"><label for="f_history">이력</label><textarea id="f_history" placeholder="설립, 납품, 수출 등 확인한 이력"></textarea></div>
+        <div class="field full"><label for="f_risk">위험 신호</label><textarea id="f_risk" placeholder="주의할 점. 없으면 비워 두세요"></textarea></div>
       </div>
-      <div class="actions"><button class="btn" type="submit">공장 카드 저장</button></div>
+
+      <fieldset>
+        <legend>사실 등급</legend>
+        <div class="grid">
+          <div class="field"><label for="f_confirmed">확인됨</label><textarea id="f_confirmed" placeholder="공식 조회처·공공 자료로 근거를 댈 수 있는 사실"></textarea></div>
+          <div class="field"><label for="f_claimed">업체 주장</label><textarea id="f_claimed" placeholder="홈페이지·상세페이지·상담에서 들은 내용"></textarea></div>
+          <div class="field full"><label for="f_unknown">미확인</label><textarea id="f_unknown" placeholder="아직 확인하지 못한 항목"></textarea></div>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>판매 현황</legend>
+        <p class="hint">인스타그램 탐색, 네이버 스마트스토어, 쿠팡에서 이 제품이 팔리고 있는지 확인한 결과예요.</p>
+        <div class="grid" id="salesFields"></div>
+      </fieldset>
+
+      <fieldset>
+        <legend>시장 크로스체크</legend>
+        <p class="hint">카드에는 종합 판단 한 줄, 가격대, 공구 이력만 짧게 보여줘요. 자세한 근거는 접어서 보여줘요.</p>
+        <div class="grid">
+          <div class="field full"><label for="f_marketSummary">종합 판단 (한 줄)</label>
+            <input id="f_marketSummary" placeholder="예: 이미 흔함 — 유사 제품과 공구 사례가 많음"></div>
+          <div class="field"><label for="f_marketPrice">유사 제품 가격대</label><input id="f_marketPrice" placeholder="예: 13,000~27,000원"></div>
+          <div class="field"><label for="f_marketGonggu">공구 이력</label><input id="f_marketGonggu" placeholder="예: 있음 / 확인 안 됨 / 못 확인함"></div>
+          <div class="field full"><label for="f_marketDetail">자세한 근거</label>
+            <textarea id="f_marketDetail" placeholder="유사 제품, 확인한 범위, 못 확인한 범위, 출처 링크"></textarea></div>
+        </div>
+      </fieldset>
+
+      <div class="field full" style="margin-top:16px"><label for="f_memo">메모</label><textarea id="f_memo"></textarea></div>
+      <div class="actions">
+        <button class="btn" type="submit">저장</button>
+        <button class="btn secondary" type="button" id="cancelFormBtn">닫기</button>
+      </div>
     </form>
   </section>
 
-  <nav class="tabs" aria-label="카드 목록">
-    <button type="button" id="tabMain" aria-selected="true">메인 결과</button>
-    <button type="button" id="tabArchive" aria-selected="false">보관함</button>
-  </nav>
-  <div class="toolbar">
-    <input id="filterText" type="search" placeholder="공장명, 제품, 메모 검색">
-    <select id="filterField" aria-label="분야 필터">
-      <option value="">모든 분야</option><option>살림</option><option>요리</option><option>뷰티</option>
-    </select>
-    <select id="filterStatus" aria-label="상태 필터">
-      <option value="">모든 상태</option><option>후보</option><option>확인 중</option><option>샘플 요청</option><option>제안 가능</option><option>보류</option><option>제외</option>
-    </select>
-  </div>
-  <div id="factoryList"></div>
-
-  <section class="card" aria-labelledby="principleTitle">
-    <h2 id="principleTitle">팩트 기반 원칙</h2>
-    <p class="hint">이 도구는 사실을 모아 판단 근거를 만드는 1차 수집 도구입니다. 확인하지 않은 내용을 사실처럼 쓰지 않습니다.</p>
-    <div class="principle">
-      <div><b>확인됨</b><p>공식 조회처, 공공 자료, 인증 조회, 직접 확인한 문서로 근거를 댈 수 있는 사실입니다.</p></div>
-      <div><b>업체 주장</b><p>업체 홈페이지, 상세페이지, 상담에서 들은 내용입니다. 검증 전에는 제안 근거로 단정하지 않습니다.</p></div>
-      <div><b>미확인</b><p>아직 확인하지 못했거나 조회 결과가 없는 항목입니다. “없음”과 “미확인”을 구분합니다.</p></div>
-    </div>
-    <div class="notice">체납·소송·인증 조회에서 결과가 나오지 않았다고 해서 문제가 없다고 단정하지 마세요. 확인한 범위와 못 확인한 범위를 함께 기록하는 것이 이 도구의 핵심입니다.</div>
-    <div class="actions">
-      <button class="btn secondary" id="exportBtn" type="button">데이터 내보내기(JSON)</button>
-      <label class="btn secondary" for="importFile" style="display:inline-flex;align-items:center">데이터 가져오기</label>
-      <input id="importFile" type="file" accept="application/json" hidden>
-    </div>
-  </section>
-
-  <footer>데이터는 이 브라우저의 localStorage에만 저장됩니다. 다른 기기와 공유하려면 JSON으로 내보내세요.</footer>
-</main>
-<div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <footer>데이터는 이 브라우저에만 저장돼요. 중요한 기록은 엑셀로 저장해 백업하세요.</footer>
+</div>
+<div class="toast" id="toast" role="status"></div>
 
 <script>
 "use strict";
-const STORAGE_KEY = "factory-sourcing-check-v1";
-const $ = (s, el=document) => el.querySelector(s);
-const $$ = (s, el=document) => [...el.querySelectorAll(s)];
+const STORAGE_KEY = "factory-sourcing-check-v2";
+const EXAMPLES = ["고체 탈취제","무쇠 프라이팬","고체 샴푸바","규조토 발매트","도자기 식기","선크림 제조"];
+const CHANNELS = [
+  {key:"instagram", label:"인스타그램 탐색"},
+  {key:"naver", label:"네이버 스마트스토어"},
+  {key:"coupang", label:"쿠팡"}
+];
+const SALE_STATUSES = ["아직 확인 안 함","판매 중 확인","정확한 제품 확인 안 됨","확인 못 함"];
 
-let state = loadState();
-let activeTab = "main";
+let state = load();
+let selectedCategory = "살림";
+let currentTab = "main";
 
-function defaultState(){
-  return {
-    search:{field:"살림", keyword:"", accountTexture:"", startedAt:""},
-    factories:[]
-  };
-}
-function loadState(){
+function load(){
   try{
     const raw = localStorage.getItem(STORAGE_KEY);
-    if(!raw) return defaultState();
-    const parsed = JSON.parse(raw);
-    if(!parsed || !Array.isArray(parsed.factories)) return defaultState();
-    parsed.search = Object.assign(defaultState().search, parsed.search || {});
-    return parsed;
-  }catch(e){ return defaultState(); }
+    if(raw){ const p = JSON.parse(raw); if(p && Array.isArray(p.factories)) return p; }
+  }catch(e){}
+  return {factories:[], currentQuery:"", accountFit:""};
 }
-function saveState(){
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-  renderStats();
-}
-function uid(){
-  return Date.now().toString(36) + Math.random().toString(36).slice(2,9);
-}
-function esc(v){
-  return String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-}
-function safeUrl(v){
-  try{
-    const u = new URL(String(v || "").trim());
-    return (u.protocol === "http:" || u.protocol === "https:") ? u.href : "";
-  }catch(e){ return ""; }
-}
+function save(){ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g, c =>
+  ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
 function toast(msg){
-  const t = $("#toast");
-  t.textContent = msg;
-  t.classList.add("show");
-  clearTimeout(toast._timer);
-  toast._timer = setTimeout(()=>t.classList.remove("show"), 2600);
+  const t = document.getElementById("toast");
+  t.textContent = msg; t.classList.add("show");
+  clearTimeout(t._timer); t._timer = setTimeout(()=>t.classList.remove("show"), 2600);
 }
-function gradeBadge(grade){
-  if(grade === "확인됨") return '<span class="badge ok">확인됨</span>';
-  if(grade === "업체 주장") return '<span class="badge claim">업체 주장</span>';
-  return '<span class="badge unknown">미확인</span>';
+function guessCategory(q){
+  if(/샴푸|선크림|화장|스킨|로션|세럼|클렌징|비누|뷰티/.test(q)) return "뷰티";
+  if(/프라이팬|식기|칼|도마|냄비|주방|요리|그릇|컵|수저/.test(q)) return "요리";
+  return "살림";
 }
-function currentSearchText(){
-  const s = state.search;
-  const parts = [s.field, s.keyword, s.accountTexture].filter(Boolean);
-  return parts.length ? "현재 탐색: " + parts.join(" · ") : "현재 탐색 조건이 비어 있습니다.";
+function setCategory(cat){
+  selectedCategory = cat;
+  document.querySelectorAll("#categorySegment button").forEach(b =>
+    b.setAttribute("aria-pressed", String(b.dataset.cat === cat)));
 }
-function syncSearchForm(){
-  $$("#fieldSegment button").forEach(b=>{
-    b.setAttribute("aria-pressed", String(b.dataset.field === state.search.field));
+
+const chipsBox = document.getElementById("exampleChips");
+EXAMPLES.forEach(name => {
+  const b = document.createElement("button");
+  b.type = "button"; b.className = "chip"; b.textContent = name;
+  b.addEventListener("click", () => {
+    document.getElementById("queryInput").value = name;
+    runSearch(name);
   });
-  $("#keyword").value = state.search.keyword || "";
-  $("#accountTexture").value = state.search.accountTexture || "";
-  $("#fField").value = state.search.field || "살림";
-  $("#currentSearch").textContent = currentSearchText();
-}
-function readSearchForm(){
-  const pressed = $('#fieldSegment button[aria-pressed="true"]');
-  state.search.field = pressed ? pressed.dataset.field : "살림";
-  state.search.keyword = $("#keyword").value.trim();
-  state.search.accountTexture = $("#accountTexture").value.trim();
-}
-function renderStats(){
-  const main = state.factories.filter(f=>!f.archived);
-  const archive = state.factories.filter(f=>f.archived);
-  $("#statMain").textContent = main.length;
-  $("#statArchive").textContent = archive.length;
-  $("#statConfirmed").textContent = state.factories.reduce((n,f)=>n+(f.facts||[]).filter(x=>x.grade==="확인됨").length,0);
-  $("#statCross").textContent = state.factories.reduce((n,f)=>n+(f.crosschecks||[]).length,0);
-}
-function dlItem(label, value){
-  if(!String(value || "").trim()) return "";
-  return `<div><dt>${esc(label)}</dt><dd>${esc(value)}</dd></div>`;
-}
-function factHtml(f, fact){
-  const url = safeUrl(fact.source);
-  return `<div class="item">
-    <div class="item-head"><b>${esc(fact.label || "사실")}</b>${gradeBadge(fact.grade)}</div>
-    <p>${esc(fact.content)}</p>
-    ${url ? `<p class="src">출처: <a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(url)}</a></p>` : ""}
-    <div class="actions" style="margin-top:10px">
-      <button class="btn secondary small" type="button" data-action="delete-fact" data-factory="${esc(f.id)}" data-id="${esc(fact.id)}">삭제</button>
-    </div>
-  </div>`;
-}
-function crossHtml(f, c){
-  const url = safeUrl(c.source);
-  return `<div class="item">
-    <div class="item-head"><b>${esc(c.channel || "시장 확인")}</b><span class="badge">${esc(c.commonness || "흔함 미판단")}</span></div>
-    ${c.query ? `<p><b>검색어</b> ${esc(c.query)}</p>` : ""}
-    ${c.summary ? `<p>${esc(c.summary)}</p>` : ""}
-    ${c.gongguHistory ? `<p><b>공구 이력</b> ${esc(c.gongguHistory)}</p>` : ""}
-    ${c.price ? `<p><b>가격대</b> ${esc(c.price)}</p>` : ""}
-    ${c.checkedScope ? `<p><b>확인한 범위</b> ${esc(c.checkedScope)}</p>` : ""}
-    ${c.uncheckedScope ? `<p><b>못 확인한 범위</b> ${esc(c.uncheckedScope)}</p>` : ""}
-    ${url ? `<p class="src">출처: <a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(url)}</a></p>` : ""}
-    <div class="actions" style="margin-top:10px">
-      <button class="btn secondary small" type="button" data-action="delete-cross" data-factory="${esc(f.id)}" data-id="${esc(c.id)}">삭제</button>
-    </div>
-  </div>`;
-}
-function factoryHtml(f){
-  const source = safeUrl(f.source);
-  const confirmed = (f.facts||[]).filter(x=>x.grade==="확인됨").length;
-  const claims = (f.facts||[]).filter(x=>x.grade==="업체 주장").length;
-  const unknown = (f.facts||[]).filter(x=>x.grade==="미확인").length;
-  return `<article class="factory" data-id="${esc(f.id)}">
-    <div class="factory-head">
-      <div>
-        <h3>${esc(f.name)}</h3>
-        <div class="meta">${esc([f.address, f.founded ? f.founded+"년 설립" : "", f.ceo ? "대표 "+f.ceo : ""].filter(Boolean).join(" · ") || "기본 정보 미입력")}</div>
-      </div>
-      <span class="badge field">${esc(f.field || "분야 미정")}</span>
-    </div>
-    <div class="badges">
-      <span class="badge">${esc(f.status || "후보")}</span>
-      <span class="badge ok">확인됨 ${confirmed}</span>
-      <span class="badge claim">업체 주장 ${claims}</span>
-      <span class="badge unknown">미확인 ${unknown}</span>
-      <span class="badge">크로스체크 ${(f.crosschecks||[]).length}</span>
-      ${f.archived ? '<span class="badge">보관됨</span>' : ""}
-    </div>
-    <dl class="dl">
-      ${dlItem("사업자등록번호", f.bizNo)}
-      ${dlItem("생산 제품", f.products)}
-      ${dlItem("설비·생산 능력", f.capacity)}
-      ${dlItem("인증·인허가", f.certs)}
-      ${dlItem("거래·납품 이력", f.history)}
-      ${dlItem("위험 신호", f.risks)}
-      ${dlItem("메모", f.memo)}
-      ${source ? `<div><dt>대표 출처</dt><dd><a href="${esc(source)}" target="_blank" rel="noopener noreferrer">${esc(source)}</a></dd></div>` : ""}
-    </dl>
+  chipsBox.appendChild(b);
+});
+document.querySelectorAll("#categorySegment button").forEach(b =>
+  b.addEventListener("click", () => setCategory(b.dataset.cat)));
 
-    <h3>사실 기록</h3>
-    ${(f.facts||[]).length ? f.facts.map(x=>factHtml(f,x)).join("") : '<p class="hint">아직 사실 기록이 없습니다. 확인됨, 업체 주장, 미확인을 나눠 기록하세요.</p>'}
-    <details>
-      <summary>사실 추가</summary>
-      <form data-form="fact" data-factory="${esc(f.id)}" style="margin-top:14px">
-        <div class="grid">
-          <div class="field"><label>항목</label><input name="label" required placeholder="공장등록, 인증, 설립 연도 등"></div>
-          <div class="field"><label>등급</label>
-            <select name="grade"><option>확인됨</option><option>업체 주장</option><option>미확인</option></select></div>
-          <div class="field full"><label>내용</label><textarea name="content" required placeholder="무엇을, 어디서, 어떻게 확인했는지 적습니다."></textarea></div>
-          <div class="field full"><label>출처 링크 <span class="opt">(선택)</span></label><input name="source" type="url" placeholder="https://"></div>
-        </div>
-        <div class="actions"><button class="btn small" type="submit">사실 저장</button></div>
-      </form>
-    </details>
+document.getElementById("searchForm").addEventListener("submit", e => {
+  e.preventDefault();
+  const q = document.getElementById("queryInput").value.trim();
+  if(!q){ toast("제품명을 입력해 주세요"); return; }
+  runSearch(q);
+});
 
-    <h3>시장 크로스체크</h3>
-    ${(f.crosschecks||[]).length ? f.crosschecks.map(x=>crossHtml(f,x)).join("") : '<p class="hint">인스타그램, 네이버 스마트스토어, 쿠팡 등에서 유사 제품과 공구 이력을 확인해 기록하세요.</p>'}
-    <details>
-      <summary>크로스체크 추가</summary>
-      <form data-form="cross" data-factory="${esc(f.id)}" style="margin-top:14px">
-        <div class="grid">
-          <div class="field"><label>채널</label>
-            <select name="channel"><option>인스타그램</option><option>네이버 스마트스토어</option><option>쿠팡</option><option>오늘의집</option><option>기타</option></select></div>
-          <div class="field"><label>흔함 정도</label>
-            <select name="commonness"><option>흔함 미판단</option><option>흔하지 않음</option><option>일부 보임</option><option>흔함</option></select></div>
-          <div class="field"><label>검색어</label><input name="query" placeholder="제품명, 유사 키워드"></div>
-          <div class="field"><label>가격대</label><input name="price" placeholder="확인한 가격 범위"></div>
-          <div class="field full"><label>결과 요약</label><textarea name="summary" placeholder="유사 제품, 판매처, 반응 등 확인한 내용"></textarea></div>
-          <div class="field full"><label>공구 이력</label><textarea name="gongguHistory" placeholder="공구 게시물, 판매 이력, 확인 못 한 경우 그 사실"></textarea></div>
-          <div class="field"><label>확인한 범위</label><textarea name="checkedScope" placeholder="어디까지 봤는지"></textarea></div>
-          <div class="field"><label>못 확인한 범위</label><textarea name="uncheckedScope" placeholder="스토리, 삭제 게시물, 비공개 정보 등"></textarea></div>
-          <div class="field full"><label>출처 링크 <span class="opt">(선택)</span></label><input name="source" type="url" placeholder="https://"></div>
-        </div>
-        <div class="actions"><button class="btn small" type="submit">크로스체크 저장</button></div>
-      </form>
-    </details>
+function runSearch(q){
+  setCategory(guessCategory(q));
+  state.accountFit = document.getElementById("accountFit").value.trim();
+  const main = state.factories.filter(f => !f.archived);
+  if(main.length){
+    const now = new Date().toISOString();
+    main.forEach(f => { f.archived = true; f.archivedAt = now; });
+    toast("기존 검색 결과 " + main.length + "곳을 보관함으로 옮겼어요");
+  }
+  state.currentQuery = q;
+  currentTab = "main";
+  save(); render();
+  document.getElementById("results").scrollIntoView({behavior:"smooth", block:"start"});
+}
 
-    <div class="actions">
-      <button class="btn small" type="button" data-action="copy-summary" data-factory="${esc(f.id)}">제안 근거 요약 복사</button>
-      <button class="btn secondary small" type="button" data-action="toggle-archive" data-factory="${esc(f.id)}">${f.archived ? "메인으로 복원" : "보관함으로 이동"}</button>
-      <button class="btn danger small" type="button" data-action="delete-factory" data-factory="${esc(f.id)}">카드 삭제</button>
-    </div>
-  </article>`;
+function checkLinks(q){
+  const e = encodeURIComponent(q);
+  return [
+    {label:"인스타그램 탐색에서 보기", url:"https://www.instagram.com/explore/search/keyword/?q=" + e},
+    {label:"네이버 쇼핑에서 보기", url:"https://search.shopping.naver.com/search/all?query=" + e},
+    {label:"쿠팡에서 보기", url:"https://www.coupang.com/np/search?q=" + e}
+  ];
 }
-function filteredFactories(){
-  const q = $("#filterText").value.trim().toLowerCase();
-  const field = $("#filterField").value;
-  const status = $("#filterStatus").value;
-  return state.factories
-    .filter(f => activeTab === "archive" ? f.archived : !f.archived)
-    .filter(f => !field || f.field === field)
-    .filter(f => !status || f.status === status)
-    .filter(f => {
-      if(!q) return true;
-      const hay = [f.name,f.products,f.memo,f.address,f.history].join(" ").toLowerCase();
-      return hay.includes(q);
-    })
-    .sort((a,b)=>String(b.createdAt||"").localeCompare(String(a.createdAt||"")));
+
+function renderCurrentQuery(){
+  const box = document.getElementById("currentQueryBox");
+  if(!state.currentQuery){ box.innerHTML = ""; return; }
+  const links = checkLinks(state.currentQuery)
+    .map(l => '<a href="' + esc(l.url) + '" target="_blank" rel="noopener">' + esc(l.label) + "</a>").join("");
+  box.innerHTML = '<div class="current-query">지금 검색 중: <b>' + esc(state.currentQuery) + "</b>" +
+    (state.accountFit ? " · 계정의 결: " + esc(state.accountFit) : "") +
+    '<div class="check-links">' + links + "</div>" +
+    '<p class="hint" style="margin:10px 0 0">채널에서 판매 현황을 확인한 뒤, 아래 공장 카드에 짧게 기록해 주세요.</p></div>';
 }
-function renderList(){
-  const list = filteredFactories();
-  const box = $("#factoryList");
+
+const salesFields = document.getElementById("salesFields");
+CHANNELS.forEach(ch => {
+  const wrap = document.createElement("div");
+  wrap.className = "field full";
+  wrap.innerHTML =
+    "<label>" + esc(ch.label) + "</label>" +
+    '<div class="grid">' +
+      '<select id="sale_' + ch.key + '_status">' +
+        SALE_STATUSES.map(s => "<option>" + esc(s) + "</option>").join("") + "</select>" +
+      '<input id="sale_' + ch.key + '_link" type="url" placeholder="확인한 페이지 링크 (선택)">' +
+    "</div>";
+  salesFields.appendChild(wrap);
+});
+
+function saleBadge(status){
+  if(status === "판매 중 확인") return "green";
+  if(status === "정확한 제품 확인 안 됨") return "amber";
+  if(status === "확인 못 함") return "red";
+  return "";
+}
+
+function factoryCard(f){
+  const contact = [
+    ["주소", f.address], ["전화번호", f.phone], ["이메일", f.email],
+    ["홈페이지", f.website], ["대표자", f.rep],
+    ["사업자등록번호", f.biz], ["설립 연도", f.founded]
+  ].map(([k,v]) => {
+    let val = v ? esc(v) : '<span class="muted">확인 필요</span>';
+    if(k === "홈페이지" && v) val = '<a href="' + esc(v) + '" target="_blank" rel="noopener">' + esc(v) + "</a>";
+    if(k === "이메일" && v) val = '<a href="mailto:' + esc(v) + '">' + esc(v) + "</a>";
+    if(k === "전화번호" && v) val = '<a href="tel:' + esc(v.replace(/[^0-9+]/g,"")) + '">' + esc(v) + "</a>";
+    return "<dt>" + k + "</dt><dd>" + val + "</dd>";
+  }).join("");
+
+  const sales = CHANNELS.map(ch => {
+    const s = (f.sales && f.sales[ch.key]) || {status:"아직 확인 안 함", link:""};
+    return '<div class="sale"><b>' + esc(ch.label) + "</b>" +
+      '<span class="badge ' + saleBadge(s.status) + '">' + esc(s.status) + "</span>" +
+      (s.link ? '<br><a href="' + esc(s.link) + '" target="_blank" rel="noopener">확인한 페이지</a>' : "") +
+      "</div>";
+  }).join("");
+
+  const m = f.market || {};
+  const judge = m.summary
+    ? '<div class="judge"><p class="one">' + esc(m.summary) + "</p>" +
+      '<div class="row">' +
+        "<div><span>가격대</span> <b>" + esc(m.price || "확인 필요") + "</b></div>" +
+        "<div><span>공구 이력</span> <b>" + esc(m.gonggu || "확인 필요") + "</b></div>" +
+      "</div>" +
+      (m.detail ? '<details><summary>자세한 근거 보기</summary><p class="plain">' + esc(m.detail) + "</p></details>" : "") +
+      "</div>"
+    : '<div class="judge"><p class="one">아직 확인 안 했어요</p>' +
+      '<p class="hint" style="margin:8px 0 12px">판매 현황 확인 버튼을 눌러 인스타그램·스마트스토어·쿠팡 현황을 기록해 주세요.</p>' +
+      '<button type="button" class="btn small" data-action="check" data-id="' + f.id + '">판매 현황 확인하기</button></div>';
+
+  const facts = (f.confirmed || f.claimed || f.unknown)
+    ? '<div class="section"><h4>사실 등급</h4><div class="facts">' +
+      '<div class="fact ok"><b>확인됨</b><p>' + esc(f.confirmed || "—") + "</p></div>" +
+      '<div class="fact claim"><b>업체 주장</b><p>' + esc(f.claimed || "—") + "</p></div>" +
+      '<div class="fact unknown"><b>미확인</b><p>' + esc(f.unknown || "—") + "</p></div>" +
+      "</div></div>"
+    : "";
+
+  const extra = [
+    ["생산 제품", f.products], ["인증·인허가", f.certs],
+    ["이력", f.history], ["위험 신호", f.risk], ["메모", f.memo]
+  ].filter(([,v]) => v)
+   .map(([k,v]) => '<div class="section"><h4>' + k + '</h4><p class="plain">' + esc(v) + "</p></div>").join("");
+
+  return '<article class="factory">' +
+    '<div class="factory-head"><h3>' + esc(f.name) + "</h3>" +
+      '<span class="badge blue">' + esc(f.category || "살림") + "</span>" +
+      (f.query ? '<span class="badge">' + esc(f.query) + "</span>" : "") +
+      '<span class="badge">' + esc(f.status || "수집") + "</span></div>" +
+    '<div class="section"><h4>제조사 이름으로 판매되는 제품</h4><p class="plain">' +
+      (f.ownProducts ? esc(f.ownProducts) : '<span class="muted">아직 확인 안 됐어요. 자체 브랜드 제품과 판매 채널을 확인해 기록해 주세요.</span>') +
+      "</p></div>" +
+    '<div class="section"><h4>컨택 자료</h4><dl class="kv">' + contact + "</dl></div>" +
+    extra + facts +
+    '<div class="section"><h4>판매 현황</h4><div class="sales">' + sales + "</div></div>" +
+    '<div class="section"><h4>시장 크로스체크 · 종합 판단</h4>' + judge + "</div>" +
+    '<div class="card-actions">' +
+      '<button type="button" class="btn secondary small" data-action="edit" data-id="' + f.id + '">수정</button>' +
+      '<button type="button" class="btn secondary small" data-action="copy" data-id="' + f.id + '">제안 근거 요약 복사</button>' +
+      (f.archived
+        ? '<button type="button" class="btn secondary small" data-action="restore" data-id="' + f.id + '">메인으로 복원</button>'
+        : '<button type="button" class="btn secondary small" data-action="archive" data-id="' + f.id + '">보관함으로</button>') +
+      '<button type="button" class="btn danger small" data-action="delete" data-id="' + f.id + '">삭제</button>' +
+    "</div></article>";
+}
+
+function render(){
+  renderCurrentQuery();
+  const main = state.factories.filter(f => !f.archived)
+    .sort((a,b) => (b.createdAt||"").localeCompare(a.createdAt||""));
+  const archived = state.factories.filter(f => f.archived)
+    .sort((a,b) => (b.archivedAt||b.createdAt||"").localeCompare(a.archivedAt||a.createdAt||""));
+  document.getElementById("mainCount").textContent = main.length ? "(" + main.length + ")" : "";
+  document.getElementById("archiveCount").textContent = archived.length ? "(" + archived.length + ")" : "";
+  document.getElementById("tabMain").setAttribute("aria-selected", String(currentTab === "main"));
+  document.getElementById("tabArchive").setAttribute("aria-selected", String(currentTab === "archive"));
+
+  const tools = document.getElementById("archiveTools");
+  tools.innerHTML = (currentTab === "archive" && archived.length)
+    ? '<div class="actions"><button type="button" class="btn danger small" id="deleteAllArchiveBtn">보관함 전체 삭제</button></div>'
+    : "";
+  const delAll = document.getElementById("deleteAllArchiveBtn");
+  if(delAll) delAll.addEventListener("click", () => {
+    if(!confirm("보관함의 공장 카드 " + archived.length + "곳을 모두 삭제할까요? 되돌릴 수 없어요.")) return;
+    state.factories = state.factories.filter(f => !f.archived);
+    save(); render(); toast("보관함을 비웠어요");
+  });
+
+  const list = currentTab === "main" ? main : archived;
+  const box = document.getElementById("results");
   if(!list.length){
-    box.innerHTML = activeTab === "archive"
-      ? '<div class="empty"><b>보관함이 비어 있습니다</b>새 탐색을 시작하면 기존 메인 카드가 이곳으로 옮겨집니다.</div>'
-      : '<div class="empty"><b>아직 공장 카드가 없습니다</b>탐색 조건을 정하고, 확인한 공장부터 한 장씩 추가하세요.</div>';
+    box.innerHTML = currentTab === "main"
+      ? '<div class="empty"><b>' + (state.currentQuery
+          ? "“" + esc(state.currentQuery) + "” 공장 카드가 아직 없어요"
+          : "제품을 검색해 보세요") + "</b>" +
+        "검색 예시를 눌러도 되고, 조사한 공장은 “+ 공장 카드 추가”로 기록해 주세요.</div>"
+      : '<div class="empty"><b>보관함이 비어 있어요</b>새로 검색하면 기존 검색 결과가 여기로 옮겨져요.</div>';
     return;
   }
-  box.innerHTML = list.map(factoryHtml).join("");
+  box.innerHTML = list.map(factoryCard).join("");
 }
-function renderAll(){
-  syncSearchForm();
-  renderStats();
-  renderList();
-  $("#tabMain").setAttribute("aria-selected", String(activeTab === "main"));
-  $("#tabArchive").setAttribute("aria-selected", String(activeTab === "archive"));
-}
-function findFactory(id){ return state.factories.find(f=>f.id===id); }
 
-$("#fieldSegment").addEventListener("click", e=>{
-  const btn = e.target.closest("button[data-field]");
+document.getElementById("tabMain").addEventListener("click", () => { currentTab = "main"; render(); });
+document.getElementById("tabArchive").addEventListener("click", () => { currentTab = "archive"; render(); });
+
+document.getElementById("results").addEventListener("click", e => {
+  const btn = e.target.closest("[data-action]");
   if(!btn) return;
-  $$("#fieldSegment button").forEach(b=>b.setAttribute("aria-pressed", String(b===btn)));
-  $("#fField").value = btn.dataset.field;
-});
-$("#saveSearchBtn").addEventListener("click", ()=>{
-  readSearchForm();
-  saveState(); renderAll(); toast("탐색 조건을 저장했습니다.");
-});
-$("#newSearchBtn").addEventListener("click", ()=>{
-  const mainCount = state.factories.filter(f=>!f.archived).length;
-  if(mainCount && !confirm(`기존 메인 카드 ${mainCount}장을 보관함으로 옮기고 새 탐색을 시작할까요?`)) return;
-  state.factories.forEach(f=>{ if(!f.archived) f.archived = true; });
-  readSearchForm();
-  state.search.startedAt = new Date().toISOString();
-  activeTab = "main";
-  saveState(); renderAll(); toast("기존 결과를 보관하고 새 탐색을 시작했습니다.");
-});
-$("#factoryForm").addEventListener("submit", e=>{
-  e.preventDefault();
-  const name = $("#fName").value.trim();
-  if(!name) return;
-  readSearchForm();
-  state.factories.unshift({
-    id:uid(), createdAt:new Date().toISOString(), archived:false,
-    name,
-    field:$("#fField").value,
-    bizNo:$("#fBizNo").value.trim(),
-    ceo:$("#fCeo").value.trim(),
-    address:$("#fAddress").value.trim(),
-    founded:$("#fFounded").value.trim(),
-    products:$("#fProducts").value.trim(),
-    capacity:$("#fCapacity").value.trim(),
-    certs:$("#fCerts").value.trim(),
-    history:$("#fHistory").value.trim(),
-    risks:$("#fRisks").value.trim(),
-    status:$("#fStatus").value,
-    source:$("#fSource").value.trim(),
-    memo:$("#fMemo").value.trim(),
-    search:{...state.search},
-    facts:[], crosschecks:[]
-  });
-  e.target.reset();
-  $("#fField").value = state.search.field;
-  activeTab = "main";
-  saveState(); renderAll(); toast("공장 카드를 저장했습니다.");
-});
-$("#tabMain").addEventListener("click", ()=>{ activeTab="main"; renderAll(); });
-$("#tabArchive").addEventListener("click", ()=>{ activeTab="archive"; renderAll(); });
-["filterText","filterField","filterStatus"].forEach(id=>{
-  $("#"+id).addEventListener("input", renderList);
-  $("#"+id).addEventListener("change", renderList);
-});
-
-document.addEventListener("submit", e=>{
-  const form = e.target.closest("form[data-form]");
-  if(!form) return;
-  e.preventDefault();
-  const f = findFactory(form.dataset.factory);
-  if(!f) return;
-  const data = Object.fromEntries(new FormData(form).entries());
-  if(form.dataset.form === "fact"){
-    f.facts = f.facts || [];
-    f.facts.unshift({id:uid(), createdAt:new Date().toISOString(),
-      label:String(data.label||"").trim(), grade:String(data.grade||"미확인"),
-      content:String(data.content||"").trim(), source:String(data.source||"").trim()});
-    toast("사실 기록을 저장했습니다.");
-  }else if(form.dataset.form === "cross"){
-    f.crosschecks = f.crosschecks || [];
-    f.crosschecks.unshift({id:uid(), createdAt:new Date().toISOString(),
-      channel:String(data.channel||""), commonness:String(data.commonness||""),
-      query:String(data.query||"").trim(), price:String(data.price||"").trim(),
-      summary:String(data.summary||"").trim(), gongguHistory:String(data.gongguHistory||"").trim(),
-      checkedScope:String(data.checkedScope||"").trim(), uncheckedScope:String(data.uncheckedScope||"").trim(),
-      source:String(data.source||"").trim()});
-    toast("시장 크로스체크를 저장했습니다.");
-  }
-  saveState(); renderAll();
-});
-
-document.addEventListener("click", async e=>{
-  const btn = e.target.closest("button[data-action]");
-  if(!btn) return;
-  const f = findFactory(btn.dataset.factory);
+  const id = Number(btn.dataset.id);
+  const f = state.factories.find(x => x.id === id);
   if(!f) return;
   const action = btn.dataset.action;
-  if(action === "toggle-archive"){
-    f.archived = !f.archived;
-    saveState(); renderAll();
-    toast(f.archived ? "보관함으로 옮겼습니다." : "메인으로 복원했습니다.");
-  }
-  if(action === "delete-factory"){
-    if(!confirm(`“${f.name}” 카드를 삭제할까요? 사실 기록과 크로스체크도 함께 삭제됩니다.`)) return;
-    state.factories = state.factories.filter(x=>x.id!==f.id);
-    saveState(); renderAll(); toast("카드 삭제했습니다.");
-  }
-  if(action === "delete-fact"){
-    f.facts = (f.facts||[]).filter(x=>x.id!==btn.dataset.id);
-    saveState(); renderAll(); toast("사실 기록을 삭제했습니다.");
-  }
-  if(action === "delete-cross"){
-    f.crosschecks = (f.crosschecks||[]).filter(x=>x.id!==btn.dataset.id);
-    saveState(); renderAll(); toast("크로스체크를 삭제했습니다.");
-  }
-  if(action === "copy-summary"){
-    const confirmed = (f.facts||[]).filter(x=>x.grade==="확인됨");
-    const lines = [
-      `[제안 근거 요약] ${f.name}`,
-      `분야: ${f.field || "미정"} / 상태: ${f.status || "후보"}`,
-      f.products ? `생산 제품: ${f.products}` : "",
-      "",
-      "확인된 사실",
-      ...(confirmed.length ? confirmed.map(x=>`- ${x.label}: ${x.content}${x.source ? ` (출처: ${x.source})` : ""}`) : ["- 아직 확인됨으로 기록된 사실이 없습니다."]),
-      "",
-      "시장 크로스체크",
-      ...((f.crosschecks||[]).length ? f.crosschecks.map(c=>`- ${c.channel}: ${c.commonness}${c.summary ? " · "+c.summary : ""}${c.price ? " · 가격대 "+c.price : ""}`) : ["- 아직 기록이 없습니다."]),
-      "",
-      "주의: 업체 주장과 미확인 항목은 위 요약에 포함하지 않았습니다."
-    ].filter(line=>line !== "");
-    const text = lines.join("\n");
-    try{
-      await navigator.clipboard.writeText(text);
-      toast("확인된 사실만 모은 제안 근거 요약을 복사했습니다.");
-    }catch(err){
-      prompt("아래 내용을 복사하세요.", text);
-    }
+  if(action === "delete"){
+    if(!confirm("“" + f.name + "” 카드를 삭제할까요?")) return;
+    state.factories = state.factories.filter(x => x.id !== id);
+    save(); render(); toast("삭제했어요");
+  } else if(action === "archive"){
+    f.archived = true; f.archivedAt = new Date().toISOString();
+    save(); render(); toast("보관함으로 옮겼어요");
+  } else if(action === "restore"){
+    f.archived = false; f.archivedAt = null;
+    save(); render(); toast("메인으로 복원했어요");
+  } else if(action === "edit" || action === "check"){
+    openForm(f, action === "check");
+  } else if(action === "copy"){
+    const lines = ["[" + f.name + "] 제안 근거 요약"];
+    if(f.ownProducts) lines.push("제조사 이름으로 판매되는 제품: " + f.ownProducts);
+    if(f.confirmed) lines.push("확인된 사실:\n" + f.confirmed);
+    if(f.market && f.market.summary) lines.push("시장 판단: " + f.market.summary);
+    if(lines.length === 1) lines.push("아직 확인된 사실이 없어요.");
+    navigator.clipboard.writeText(lines.join("\n\n"))
+      .then(() => toast("제안 근거 요약을 복사했어요"))
+      .catch(() => toast("복사에 실패했어요"));
   }
 });
 
-$("#exportBtn").addEventListener("click", ()=>{
-  const blob = new Blob([JSON.stringify(state,null,2)], {type:"application/json"});
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = "factory-sourcing-check-data.json";
-  a.click();
-  URL.revokeObjectURL(url);
-  toast("데이터를 내보냈습니다.");
-});
-$("#importFile").addEventListener("change", async e=>{
-  const file = e.target.files[0];
-  if(!file) return;
-  try{
-    const parsed = JSON.parse(await file.text());
-    if(!parsed || !Array.isArray(parsed.factories)) throw new Error("형식이 맞지 않습니다.");
-    if(!confirm("현재 브라우저 데이터를 가져온 데이터로 교체할까요?")) return;
-    state = parsed;
-    state.search = Object.assign(defaultState().search, state.search || {});
-    activeTab = "main";
-    saveState(); renderAll(); toast("데이터를 가져왔습니다.");
-  }catch(err){
-    alert("가져오기에 실패했습니다. JSON 파일 형식을 확인하세요.");
-  }finally{
-    e.target.value = "";
+const formCard = document.getElementById("formCard");
+const form = document.getElementById("factoryForm");
+function val(id){ return document.getElementById(id).value.trim(); }
+function setVal(id, v){ document.getElementById(id).value = v || ""; }
+
+function openForm(f, focusSales){
+  form.reset();
+  document.getElementById("formTitle").textContent = f ? "공장 카드 수정" : "공장 카드 추가";
+  setVal("f_id", f ? f.id : "");
+  setVal("f_name", f && f.name);
+  setVal("f_category", (f && f.category) || selectedCategory);
+  setVal("f_address", f && f.address); setVal("f_phone", f && f.phone);
+  setVal("f_email", f && f.email); setVal("f_website", f && f.website);
+  setVal("f_rep", f && f.rep); setVal("f_biz", f && f.biz);
+  setVal("f_founded", f && f.founded); setVal("f_status", (f && f.status) || "수집");
+  setVal("f_products", f && f.products); setVal("f_ownProducts", f && f.ownProducts);
+  setVal("f_certs", f && f.certs); setVal("f_history", f && f.history);
+  setVal("f_risk", f && f.risk); setVal("f_memo", f && f.memo);
+  setVal("f_confirmed", f && f.confirmed); setVal("f_claimed", f && f.claimed);
+  setVal("f_unknown", f && f.unknown);
+  CHANNELS.forEach(ch => {
+    const s = (f && f.sales && f.sales[ch.key]) || {};
+    setVal("sale_" + ch.key + "_status", s.status || "아직 확인 안 함");
+    setVal("sale_" + ch.key + "_link", s.link);
+  });
+  const m = (f && f.market) || {};
+  setVal("f_marketSummary", m.summary); setVal("f_marketPrice", m.price);
+  setVal("f_marketGonggu", m.gonggu); setVal("f_marketDetail", m.detail);
+  formCard.hidden = false;
+  formCard.scrollIntoView({behavior:"smooth", block:"start"});
+  if(focusSales){
+    setTimeout(() => document.getElementById("sale_instagram_status").focus(), 450);
+    toast("채널별 판매 현황과 종합 판단을 기록해 주세요");
   }
+}
+document.getElementById("toggleFormBtn").addEventListener("click", () => openForm(null, false));
+document.getElementById("cancelFormBtn").addEventListener("click", () => { formCard.hidden = true; });
+
+form.addEventListener("submit", e => {
+  e.preventDefault();
+  const id = val("f_id") ? Number(val("f_id")) : Date.now();
+  const existing = state.factories.find(x => x.id === id);
+  const sales = {};
+  CHANNELS.forEach(ch => {
+    sales[ch.key] = {status: val("sale_" + ch.key + "_status"), link: val("sale_" + ch.key + "_link")};
+  });
+  const data = {
+    id, name: val("f_name"), category: val("f_category"),
+    query: existing ? existing.query : state.currentQuery,
+    address: val("f_address"), phone: val("f_phone"), email: val("f_email"),
+    website: val("f_website"), rep: val("f_rep"), biz: val("f_biz"),
+    founded: val("f_founded"), status: val("f_status"),
+    products: val("f_products"), ownProducts: val("f_ownProducts"),
+    certs: val("f_certs"), history: val("f_history"), risk: val("f_risk"),
+    memo: val("f_memo"), confirmed: val("f_confirmed"),
+    claimed: val("f_claimed"), unknown: val("f_unknown"), sales,
+    market: {summary: val("f_marketSummary"), price: val("f_marketPrice"),
+             gonggu: val("f_marketGonggu"), detail: val("f_marketDetail")},
+    archived: existing ? existing.archived : false,
+    archivedAt: existing ? existing.archivedAt : null,
+    createdAt: existing ? existing.createdAt : new Date().toISOString()
+  };
+  if(existing) Object.assign(existing, data); else state.factories.push(data);
+  save(); formCard.hidden = true; render();
+  toast(existing ? "수정했어요" : "공장 카드를 추가했어요");
 });
 
-renderAll();
+document.getElementById("exportBtn").addEventListener("click", () => {
+  if(!state.factories.length){ toast("저장할 공장 카드가 없어요"); return; }
+  if(typeof XLSX === "undefined"){ toast("엑셀 라이브러리를 불러오지 못했어요. 인터넷 연결을 확인해 주세요"); return; }
+  const rows = state.factories.map(f => ({
+    "구분": f.archived ? "보관함" : "검색 결과",
+    "검색 제품": f.query || "", "분야": f.category || "", "공장·업체명": f.name || "",
+    "주소": f.address || "", "전화번호": f.phone || "", "이메일": f.email || "",
+    "홈페이지": f.website || "", "대표자": f.rep || "",
+    "사업자등록번호": f.biz || "", "설립 연도": f.founded || "",
+    "진행 상태": f.status || "", "생산 제품": f.products || "",
+    "제조사 이름으로 판매되는 제품": f.ownProducts || "",
+    "인증·인허가": f.certs || "", "이력": f.history || "", "위험 신호": f.risk || "",
+    "확인됨": f.confirmed || "", "업체 주장": f.claimed || "", "미확인": f.unknown || "",
+    "메모": f.memo || ""
+  }));
+  const marketRows = state.factories.map(f => {
+    const s = f.sales || {}, m = f.market || {};
+    return {
+      "공장·업체명": f.name || "", "검색 제품": f.query || "",
+      "인스타그램 탐색": (s.instagram||{}).status || "", "인스타그램 링크": (s.instagram||{}).link || "",
+      "네이버 스마트스토어": (s.naver||{}).status || "", "스마트스토어 링크": (s.naver||{}).link || "",
+      "쿠팡": (s.coupang||{}).status || "", "쿠팡 링크": (s.coupang||{}).link || "",
+      "종합 판단": m.summary || "", "가격대": m.price || "",
+      "공구 이력": m.gonggu || "", "자세한 근거": m.detail || ""
+    };
+  });
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), "공장 분석");
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(marketRows), "판매현황·크로스체크");
+  const d = new Date();
+  const stamp = d.getFullYear() + String(d.getMonth()+1).padStart(2,"0") + String(d.getDate()).padStart(2,"0");
+  XLSX.writeFile(wb, "공장소싱체크_" + stamp + ".xlsx");
+  toast("엑셀 파일로 저장했어요. 공장 " + state.factories.length + "곳");
+});
+
+if(state.currentQuery){
+  document.getElementById("queryInput").value = state.currentQuery;
+  setCategory(guessCategory(state.currentQuery));
+}
+document.getElementById("accountFit").value = state.accountFit || "";
+render();
 </script>
 </body>
 </html>
